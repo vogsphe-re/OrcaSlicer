@@ -200,10 +200,13 @@ public:
 
     PresetCollection            prints;
     PresetCollection            sla_prints;
+    PresetCollection            laser_processes;
     PresetCollection            filaments;
     PresetCollection            sla_materials;
 	PresetCollection& 			materials(PrinterTechnology pt)       { return pt == ptFFF ? this->filaments : this->sla_materials; }
 	const PresetCollection& 	materials(PrinterTechnology pt) const { return pt == ptFFF ? this->filaments : this->sla_materials; }
+    PresetCollection&           prints_for_technology(PrinterTechnology pt)       { return pt == ptSLA ? this->sla_prints : pt == ptLaser ? this->laser_processes : this->prints; }
+    const PresetCollection&     prints_for_technology(PrinterTechnology pt) const { return pt == ptSLA ? this->sla_prints : pt == ptLaser ? this->laser_processes : this->prints; }
     PrinterPresetCollection     printers;
     PhysicalPrinterCollection   physical_printers;
     // Filament preset names for a multi-extruder or multi-material print.

@@ -208,9 +208,11 @@ enum PrinterTechnology : unsigned char
     ptFFF,
     // Stereolitography
     ptSLA,
+    // Laser cutting and engraving
+    ptLaser,
     // Unknown, useful for command line processing
     ptUnknown,
-    // Any technology, useful for parameters compatible with both ptFFF and ptSLA
+    // Any technology, useful for parameters compatible with ptFFF, ptSLA, and ptLaser
     ptAny
 };
 

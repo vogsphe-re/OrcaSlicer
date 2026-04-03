@@ -193,6 +193,7 @@ public:
         TYPE_INVALID,
         TYPE_PRINT,
         TYPE_SLA_PRINT,
+        TYPE_LASER_PROCESS,
         TYPE_FILAMENT,
         TYPE_SLA_MATERIAL,
         TYPE_PRINTER,
@@ -373,6 +374,8 @@ public:
     static const std::vector<std::string>&  sla_printer_options();
     static const std::vector<std::string>&  sla_material_options();
     static const std::vector<std::string>&  sla_print_options();
+
+    static const std::vector<std::string>&  laser_process_options();
 
 	static void                             update_suffix_modified(const std::string& new_suffix_modified);
     static const std::string&               suffix_modified();

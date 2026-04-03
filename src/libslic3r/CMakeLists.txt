@@ -221,6 +221,16 @@ set(lisbslic3r_sources
     GCode/GCodeProcessor.cpp
     GCode/GCodeProcessor.hpp
     GCode.hpp
+    Laser/LaserToolpath.hpp
+    Laser/LaserJob.hpp
+    Laser/LaserJob.cpp
+    Laser/VectorProcessor.hpp
+    Laser/VectorProcessor.cpp
+    Laser/TravelOptimizer.hpp
+    Laser/TravelOptimizer.cpp
+    Laser/GrblConstants.hpp
+    Laser/GrblGCodeExporter.hpp
+    Laser/GrblGCodeExporter.cpp
     GCode/PchipInterpolatorHelper.cpp
     GCode/PchipInterpolatorHelper.hpp
     GCode/PostProcessor.cpp

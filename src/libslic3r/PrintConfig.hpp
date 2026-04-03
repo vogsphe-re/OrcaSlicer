@@ -32,7 +32,20 @@ namespace Slic3r {
 
 enum GCodeFlavor : unsigned char {
     gcfMarlinLegacy, gcfKlipper, gcfRepRapFirmware, gcfMarlinFirmware, gcfRepRapSprinter, gcfRepetier, gcfTeacup, gcfMakerWare, gcfSailfish, gcfMach3, gcfMachinekit,
-    gcfSmoothie, gcfNoExtrusion
+    gcfSmoothie, gcfNoExtrusion, gcfGrbl
+};
+
+// Laser operation type
+enum class LaserOperationType : unsigned char {
+    lotCut,             // Vector cutting (through-cut)
+    lotVectorEngrave,   // Vector engraving (scoring/marking along paths)
+    lotRasterEngrave,   // Raster engraving (image-based fill)
+};
+
+// Laser spindle mode (GRBL M3/M4)
+enum class LaserSpindleMode : unsigned char {
+    lsmConstant,    // M3 - constant laser power (stays on at stops)
+    lsmDynamic,     // M4 - dynamic laser power (proportional to speed, off at stops)
 };
 
 
@@ -553,6 +566,7 @@ private:
     void init_fff_params();
     void init_extruder_option_keys();
     void init_sla_params();
+    void init_laser_params();
 
     std::vector<std::string>    m_extruder_option_keys;
     std::vector<std::string>    m_extruder_retract_keys;

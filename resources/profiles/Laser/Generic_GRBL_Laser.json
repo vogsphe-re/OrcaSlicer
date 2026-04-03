@@ -1,0 +1,34 @@
+{
+    "type": "machine",
+    "name": "Generic GRBL Laser",
+    "from": "system",
+    "setting_id": "GL001",
+    "instantiation": "true",
+    "printer_technology": "Laser",
+    "gcode_flavor": "grbl",
+    "printable_area": [
+        "0x0",
+        "300x0",
+        "300x200",
+        "0x200"
+    ],
+    "printable_height": "0",
+    "machine_max_speed_x": [
+        "5000"
+    ],
+    "machine_max_speed_y": [
+        "5000"
+    ],
+    "machine_max_acceleration_x": [
+        "500"
+    ],
+    "machine_max_acceleration_y": [
+        "500"
+    ],
+    "laser_smax": "1000",
+    "laser_spindle_mode": "dynamic",
+    "thumbnails": [
+    ],
+    "machine_start_gcode": "; GRBL Laser Start\\nG21 ; mm mode\\nG90 ; absolute positioning\\n$32=1 ; enable laser mode\\n",
+    "machine_end_gcode": "; GRBL Laser End\\nM5 ; laser off\\nG0 X0 Y0 ; return home\\n"
+}

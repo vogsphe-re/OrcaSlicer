@@ -1122,6 +1122,20 @@ static std::vector<std::string> s_Preset_sla_printer_options {
     "inherits"
 };
 
+static std::vector<std::string> s_Preset_laser_process_options {
+    "laser_power",
+    "laser_speed",
+    "laser_passes",
+    "laser_kerf_width",
+    "laser_focus_z",
+    "laser_smax",
+    "laser_spindle_mode",
+    "laser_air_assist",
+    "laser_operation",
+    "laser_rapid_speed",
+    "inherits"
+};
+
 const std::vector<std::string>& Preset::print_options()          { return s_Preset_print_options; }
 const std::vector<std::string>& Preset::filament_options()       { return s_Preset_filament_options; }
 const std::vector<std::string>& Preset::machine_limits_options() { return s_Preset_machine_limits_options; }
@@ -1131,6 +1145,7 @@ const std::vector<std::string>& Preset::nozzle_options()         { return print_
 const std::vector<std::string>& Preset::sla_print_options()      { return s_Preset_sla_print_options; }
 const std::vector<std::string>& Preset::sla_material_options()   { return s_Preset_sla_material_options; }
 const std::vector<std::string>& Preset::sla_printer_options()    { return s_Preset_sla_printer_options; }
+const std::vector<std::string>& Preset::laser_process_options()  { return s_Preset_laser_process_options; }
 
 const std::vector<std::string>& Preset::printer_options()
 {

@@ -110,7 +110,8 @@ static t_config_enum_names enum_names_from_keys_map(const t_config_enum_values &
 
 static t_config_enum_values s_keys_map_PrinterTechnology {
     { "FFF",            ptFFF },
-    { "SLA",            ptSLA }
+    { "SLA",            ptSLA },
+    { "Laser",          ptLaser }
 };
 CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(PrinterTechnology)
 
@@ -151,9 +152,23 @@ static t_config_enum_values s_keys_map_GCodeFlavor {
     { "smoothie",       gcfSmoothie },
     { "mach3",          gcfMach3 },
     { "machinekit",     gcfMachinekit },
-    { "no-extrusion",   gcfNoExtrusion }
+    { "no-extrusion",   gcfNoExtrusion },
+    { "grbl",           gcfGrbl }
 };
 CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(GCodeFlavor)
+
+static t_config_enum_values s_keys_map_LaserOperationType {
+    { "cut",              int(LaserOperationType::lotCut) },
+    { "vector_engrave",   int(LaserOperationType::lotVectorEngrave) },
+    { "raster_engrave",   int(LaserOperationType::lotRasterEngrave) }
+};
+CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(LaserOperationType)
+
+static t_config_enum_values s_keys_map_LaserSpindleMode {
+    { "constant",   int(LaserSpindleMode::lsmConstant) },
+    { "dynamic",    int(LaserSpindleMode::lsmDynamic) }
+};
+CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(LaserSpindleMode)
 
 static t_config_enum_values s_keys_map_BedTempFormula {
     { "by_first_filament",int(BedTempFormula::btfFirstFilament) },
@@ -629,6 +644,8 @@ PrintConfigDef::PrintConfigDef()
     assign_printer_technology_to_unknown(this->options, ptFFF);
     this->init_sla_params();
     assign_printer_technology_to_unknown(this->options, ptSLA);
+    this->init_laser_params();
+    assign_printer_technology_to_unknown(this->options, ptLaser);
 }
 
 void PrintConfigDef::init_common_params()
@@ -641,6 +658,7 @@ void PrintConfigDef::init_common_params()
     def->enum_keys_map = &ConfigOptionEnum<PrinterTechnology>::get_enum_values();
     def->enum_values.push_back("FFF");
     def->enum_values.push_back("SLA");
+    def->enum_values.push_back("Laser");
     def->set_default_value(new ConfigOptionEnum<PrinterTechnology>(ptFFF));
 
     def = this->add("printable_area", coPoints);
@@ -7487,6 +7505,124 @@ void PrintConfigDef::init_sla_params()
     def->enum_labels.push_back(" ");
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionEnum<SLAMaterialSpeed>(slamsFast));
+}
+
+void PrintConfigDef::init_laser_params()
+{
+    ConfigOptionDef* def;
+
+    // Laser process settings
+
+    def = this->add("laser_power", coFloat);
+    def->label = L("Laser power");
+    def->tooltip = L("Laser power as a percentage of maximum output (0-100%). "
+                     "Maps to the GRBL S parameter: S = power% / 100 * laser_smax.");
+    def->sidetext = L("%");
+    def->min = 0;
+    def->max = 100;
+    def->mode = comSimple;
+    def->set_default_value(new ConfigOptionFloat(80.0));
+
+    def = this->add("laser_speed", coFloat);
+    def->label = L("Cutting/engraving speed");
+    def->tooltip = L("Feed rate for laser cutting or engraving moves (G1). "
+                     "Higher speeds mean less energy per unit length.");
+    def->sidetext = L("mm/min");
+    def->min = 1;
+    def->max = 60000;
+    def->mode = comSimple;
+    def->set_default_value(new ConfigOptionFloat(1000.0));
+
+    def = this->add("laser_passes", coInt);
+    def->label = L("Number of passes");
+    def->tooltip = L("Number of times the laser traces each cut path. "
+                     "Multiple passes at lower power can produce cleaner cuts than one pass at high power.");
+    def->min = 1;
+    def->max = 100;
+    def->mode = comSimple;
+    def->set_default_value(new ConfigOptionInt(1));
+
+    def = this->add("laser_kerf_width", coFloat);
+    def->label = L("Kerf width");
+    def->tooltip = L("Width of material removed by the laser beam. "
+                     "Contours are offset inward by half this value to compensate for kerf, "
+                     "producing parts of the correct final size.");
+    def->sidetext = L("mm");
+    def->min = 0;
+    def->max = 10;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(0.1));
+
+    def = this->add("laser_focus_z", coFloat);
+    def->label = L("Focus height");
+    def->tooltip = L("Z height at which the laser is focused. "
+                     "Set to 0 for surface focus, or adjust for different material thicknesses.");
+    def->sidetext = L("mm");
+    def->min = 0;
+    def->max = 100;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(0.0));
+
+    // Laser hardware / GRBL settings
+
+    def = this->add("laser_smax", coInt);
+    def->label = L("GRBL S-value maximum");
+    def->tooltip = L("Maximum S parameter value for GRBL ($30 setting). "
+                     "Laser power percentage is mapped to 0..Smax. "
+                     "Common values: 255 (8-bit PWM) or 1000.");
+    def->min = 1;
+    def->max = 65535;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionInt(1000));
+
+    def = this->add("laser_spindle_mode", coEnum);
+    def->label = L("Laser mode");
+    def->tooltip = L("GRBL laser control mode.\n"
+                     "M4 Dynamic: Laser power scales with speed during acceleration/deceleration. "
+                     "Laser turns off automatically when not moving. Recommended for most use.\n"
+                     "M3 Constant: Laser power stays constant regardless of speed. "
+                     "Use for consistent cuts in difficult materials. Requires lead-in/lead-out moves.");
+    def->enum_keys_map = &ConfigOptionEnum<LaserSpindleMode>::get_enum_values();
+    def->enum_values.push_back("dynamic");
+    def->enum_values.push_back("constant");
+    def->enum_labels.push_back(L("M4 Dynamic (recommended)"));
+    def->enum_labels.push_back(L("M3 Constant"));
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionEnum<LaserSpindleMode>(LaserSpindleMode::lsmDynamic));
+
+    def = this->add("laser_air_assist", coBool);
+    def->label = L("Air assist");
+    def->tooltip = L("Enable air assist during laser operation. "
+                     "If enabled, M8 (coolant on) is sent before cutting and M9 (coolant off) after. "
+                     "Requires air assist connected to the GRBL coolant output.");
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionBool(false));
+
+    def = this->add("laser_operation", coEnum);
+    def->label = L("Operation type");
+    def->tooltip = L("Type of laser operation.\n"
+                     "Cut: Vector cutting along contour outlines with kerf compensation.\n"
+                     "Vector Engrave: Scoring/marking along paths at lower power.\n"
+                     "Raster Engrave: Image-based area fill with variable power.");
+    def->enum_keys_map = &ConfigOptionEnum<LaserOperationType>::get_enum_values();
+    def->enum_values.push_back("cut");
+    def->enum_values.push_back("vector_engrave");
+    def->enum_values.push_back("raster_engrave");
+    def->enum_labels.push_back(L("Cut"));
+    def->enum_labels.push_back(L("Vector Engrave"));
+    def->enum_labels.push_back(L("Raster Engrave"));
+    def->mode = comSimple;
+    def->set_default_value(new ConfigOptionEnum<LaserOperationType>(LaserOperationType::lotCut));
+
+    def = this->add("laser_rapid_speed", coFloat);
+    def->label = L("Rapid speed");
+    def->tooltip = L("Speed for G0 rapid/travel moves when the laser is off. "
+                     "Set to 0 to let GRBL use its maximum configured rate.");
+    def->sidetext = L("mm/min");
+    def->min = 0;
+    def->max = 60000;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(0.0));
 }
 
 void PrintConfigDef::handle_legacy(t_config_option_key &opt_key, std::string &value)
